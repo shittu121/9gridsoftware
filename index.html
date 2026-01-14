@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>9-Image Grid Printer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .controls h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .file-input {
+            display: block;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 2px dashed #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .file-input:hover {
+            border-color: #999;
+            background: #fafafa;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 10px;
+            color: #666;
+        }
+
+        .grid-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        .image-cell {
+            aspect-ratio: 1;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #f9f9f9;
+            position: relative;
+        }
+
+        .image-cell img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-cell.empty {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(255, 0, 0, 0.8);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+            padding: 0;
+            display: none;
+        }
+
+        .image-cell:hover .remove-btn {
+            display: block;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .controls {
+                display: none;
+            }
+
+            .grid-container {
+                box-shadow: none;
+                padding: 0;
+                page-break-after: always;
+            }
+
+            .image-grid {
+                gap: 5px;
+                width: 100%;
+                height: 100vh;
+            }
+
+            .image-cell {
+                border: 1px solid #000;
+                page-break-inside: avoid;
+            }
+
+            .remove-btn {
+                display: none !important;
+            }
+        }
+
+        @page {
+            margin: 0.5cm;
+            size: A4;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <h2>9-Image Grid Printer</h2>
+        <div class="file-input">
+            <input type="file" id="fileInput" accept="image/*" multiple>
+            <p>Click to select images (can select multiple)</p>
+        </div>
+        <button onclick="printGrid()" id="printBtn" disabled>Print Grid</button>
+        <button onclick="clearGrid()">Clear All</button>
+        <div class="status" id="status">No images loaded</div>
+    </div>
+
+    <div class="grid-container">
+        <div class="image-grid" id="imageGrid">
+            <div class="image-cell empty">Slot 1</div>
+            <div class="image-cell empty">Slot 2</div>
+            <div class="image-cell empty">Slot 3</div>
+            <div class="image-cell empty">Slot 4</div>
+            <div class="image-cell empty">Slot 5</div>
+            <div class="image-cell empty">Slot 6</div>
+            <div class="image-cell empty">Slot 7</div>
+            <div class="image-cell empty">Slot 8</div>
+            <div class="image-cell empty">Slot 9</div>
+        </div>
+    </div>
+
+    <script>
+        let images = [];
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            
+            files.forEach(file => {
+                if (images.length < 9) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        images.push(event.target.result);
+                        updateGrid();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        });
+
+        function updateGrid() {
+            const grid = document.getElementById('imageGrid');
+            grid.innerHTML = '';
+
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'image-cell';
+
+                if (images[i]) {
+                    const img = document.createElement('img');
+                    img.src = images[i];
+                    cell.appendChild(img);
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'remove-btn';
+                    removeBtn.innerHTML = '×';
+                    removeBtn.onclick = () => removeImage(i);
+                    cell.appendChild(removeBtn);
+                } else {
+                    cell.classList.add('empty');
+                    cell.textContent = `Slot ${i + 1}`;
+                }
+
+                grid.appendChild(cell);
+            }
+
+            const status = document.getElementById('status');
+            status.textContent = `${images.length} of 9 images loaded`;
+
+            const printBtn = document.getElementById('printBtn');
+            printBtn.disabled = images.length === 0;
+        }
+
+        function removeImage(index) {
+            images.splice(index, 1);
+            updateGrid();
+        }
+
+        function clearGrid() {
+            images = [];
+            updateGrid();
+            document.getElementById('fileInput').value = '';
+        }
+
+        function printGrid() {
+            window.print();
+        }
+
+        updateGrid();
+    </script>
+</body>
+</html>
